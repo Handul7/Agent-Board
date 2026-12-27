@@ -118,6 +118,27 @@ int main() {
   CHECK(report.read("Gemini,-,0,-;GPT,0,0,5h") && !report.tools[0].known() && report.tools[1].known());
   usageNote(note, report.tools[0], 1798270800);
   CHECK(!strcmp(note, "No data yet"));
+  // Newer hosts add when the numbers were read, which alone is not a change to draw.
+  UsageReport timed, later;
+  CHECK(timed.read("Claude,93,1798370800,5h,1798270000;GPT,-,0,-,0") && later.read("Claude,93,1798370800,5h,1798270900;GPT,-,0,-,0"));
+  CHECK(timed.tools[0].used == 1798270000 && timed == later && !timed.read("Claude,93,0,5h,") && !timed.read("Claude,93,0,5h,1,2"));
+  char used[24];
+  toolNote(used, timed.tools[0], 1798270000 + 60);
+  CHECK(!strcmp(used, "Used just now"));
+  toolNote(used, timed.tools[0], 1798270000 + 13 * 60);
+  CHECK(!strcmp(used, "Last used 10m ago"));
+  toolNote(used, timed.tools[0], 1798270000 + 7300);
+  CHECK(!strcmp(used, "Last used 2h ago"));
+  toolNote(used, timed.tools[1], 1798270000);
+  CHECK(!strcmp(used, "No data yet"));
+  // The arc of one tool fills from the left end.
+  ToolArc arc;
+  uint16_t shade = 0;
+  arc.filled = true;
+  arc.fill = 0;
+  arc.color = 7;
+  CHECK(arc.paint(-104, 179, shade) && shade == 7 && arc.paint(104, 179, shade) && shade == kUsageTrack);
+  CHECK(!arc.paint(0, -207, shade));
   // A quarter ring is filled clockwise from the top, and an empty one is only the track.
   uint16_t color = 0;
   CHECK(report.read("a,25,0,5h;b,0,0,5h"));

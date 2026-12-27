@@ -39,14 +39,15 @@ const DESIGN_TASKS = {
   complete:{name:"JARVIS", source:"Codex", title:boardText("문서 정리"), state:"COMPLETE"},
   ready:{name:"DOTS", source:"Codex", title:"", state:"READY"}
 };
-// view: "idle" for the clock, "usage" for the quota, or empty for the character.
-function paintUsage(home, id, view) {
+// view: "idle" for the clock, "usage" for the quota, or empty for the character. tool: 1 and up for one tool, 0 for the clock.
+function paintUsage(home, id, view, tool = 0) {
   const tools = latest?.usage || [];
   const usage = $(".summary-usage", home);
   usage.hidden = !view || (view === "usage" && !tools.length);
   home.classList.toggle("shows-usage", !usage.hidden);
   home.classList.toggle("shows-idle", view === "idle");
-  if (!usage.hidden) usage.replaceChildren(view === "idle" ? boardIdle(tools, id === "round", latest?.weather || "")
+  if (!usage.hidden) usage.replaceChildren(view === "idle" && tools[tool - 1] ? boardTool(tools, id === "round", tool - 1)
+    : view === "idle" ? boardIdle(tools, id === "round", latest?.weather || "")
     : boardUsage(tools, id === "round"));
   return !usage.hidden;
 }
@@ -131,6 +132,7 @@ class BoardView {
     this.previewMode = "live";
     this.previewPage = "focus";
     this.previewUsage = false;
+    this.previewTool = 0;  // While nothing runs: 0 is the clock, then each tool.
     this.previewState = "READY";
     this.activeEditor = null;
     this.saved = clone(config.defaults);
@@ -330,14 +332,15 @@ class BoardView {
       clearTimeout(this.swipeStart?.holdTimer);
       this.swipeStart = null;
     });
-    $(".previous", this.root).addEventListener("click", () => this.step(-1));
-    $(".next", this.root).addEventListener("click", () => this.step(1));
+    $(".previous", this.root).addEventListener("click", () => this.browseTools(-1) || this.step(-1));
+    $(".next", this.root).addEventListener("click", () => this.browseTools(1) || this.step(1));
     for (const [field, selector] of Object.entries(PREVIEW_CONTROLS)) {
       for (const button of this.root.querySelectorAll(selector)) {
         button.addEventListener("click", () => {
           this.resetPreviewInput();
           this[field] = button.dataset[field];
           this.previewUsage = false;
+          this.previewTool = 0;
           this.paint();
         });
       }
@@ -431,7 +434,13 @@ class BoardView {
   previewAction(gesture, action) {
     const panel = Boolean(PREVIEW_PANELS[this.previewPage]);
     const usageOpen = this.previewUsage;
+    if (!usageOpen && ["next", "previous"].includes(action) && this.browseTools(action === "next" ? 1 : -1)) {
+      this.gestureResult = [TOUCH_LABELS[gesture] || boardText("가운데 터치"), ACTIONS[action]].join(" · ");
+      this.paint();
+      return;
+    }
     this.previewUsage = false;
+    this.previewTool = 0;
     this.gestureResult = [TOUCH_LABELS[gesture] || boardText("가운데 터치"), ACTIONS[action]].join(" · ");
     if (this.previewPage === "pairing" && action !== "pair") {
       this.gestureResult = boardText("페어링을 닫으려면 한 번 탭하세요.");
@@ -505,7 +514,17 @@ class BoardView {
     }
     return Math.max(0,cards.findIndex(card => card.badge === selected));
   }
+  // Like the board: the clock, each tool, then the chats.
+  browseTools(amount) {
+    const next = this.previewTool + amount;
+    if (this.previewMode !== "design" || this.previewPage !== "focus" || this.previewState !== "READY"
+      || this.previewUsage || next < 0 || next > (latest?.usage || []).length) return false;
+    this.previewTool = next;
+    this.paint();
+    return true;
+  }
   step(amount) {
+    this.previewTool = 0;
     const count = this.data.cards.length;
     const card = this.data.cards[(this.activeIndex() + amount + count) % count];
     this.previewBadge = card.badge === this.data.selected ? null : card.badge;
@@ -1122,7 +1141,7 @@ class BoardView {
     // An idle board shows a clock instead of a character. Older firmware shows the quota there.
     const version = design ? 2 : this.data.usageVersion;
     paintUsage(home, this.id, !focused || !version ? "" : design && this.previewUsage ? "usage"
-      : highlight === "ready" ? (version > 1 ? "idle" : "usage") : "");
+      : highlight === "ready" ? (version > 1 ? "idle" : "usage") : "", design ? this.previewTool : 0);
   }
   paintBoardAlerts(events, hasAttention) {
     this.screen.dataset.state = hasAttention ? "attention" : "offline";

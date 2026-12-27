@@ -199,7 +199,7 @@ void poll(const char *previous, uint32_t selected) {
   request.addHeader("X-Board-Link", linkHeader);
   request.addHeader("X-Board-Views", "1");
   request.addHeader("X-Board-View-Hints", "1");
-  request.addHeader("X-Board-Usage", "2");
+  request.addHeader("X-Board-Usage", "3");
   const auto view = currentView.load();
   request.addHeader("X-Board-View", viewName(view));
   if (view == BoardView::Focus) request.addHeader("X-Board-Focus", "1");

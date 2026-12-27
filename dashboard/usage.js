@@ -94,6 +94,37 @@ function boardIdle(tools, round, temperature) {
   return svg;
 }
 
+/* One tool, next to the clock while nothing runs. */
+function boardTool(tools, round, index) {
+  const tool = usageShown(tools)[index], side = round ? 466 : 480, middle = side / 2;
+  const known = tool.left !== null, minutes = Math.floor((Date.now() / 1000 - tools[index].time) / 60);
+  const note = !known ? "No data yet" : minutes < 5 ? "Used just now"
+    : minutes < 60 ? `Last used ${Math.floor(minutes / 5) * 5}m ago`
+    : minutes < 2880 ? `Last used ${Math.floor(minutes / 60)}h ago` : `Last used ${Math.floor(minutes / 1440)}d ago`;
+  const {svg, make, text} = boardPicture(side, `${tool.name}, Ready, ${note}, ${usagePercent(tool, "% left")}`);
+  if (round) {
+    const arc = (to, color) => {
+      const point = angle => `${middle - 207 * Math.sin(angle)} ${middle + 207 * Math.cos(angle)}`;
+      svg.append(make("path", {d:`M ${point(0.7)} A 207 207 0 0 0 ${point(to)}`, fill:"none", stroke:color,
+        "stroke-width":14, "stroke-linecap":"round"}));
+    };
+    arc(-0.7, "#21263a");
+    if (tool.left) arc(0.7 * (1 - tool.left / 50), tool.color);
+    if (known) text(`${tool.left}% left`, middle, 316, 3, tool.color, "middle");
+  } else {
+    text("Quota left", 46, 318, 3, USAGE_NOTE);
+    text(usagePercent(tool, "%"), 430, 318, 3, tool.color, "end");
+    svg.append(make("rect", {x:46, y:350, width:384, height:14, fill:"#21263a"}));
+    svg.append(make("rect", {x:46, y:350, width:3.84 * tool.left, height:14, fill:tool.color}));
+  }
+  text(tool.name, middle, round ? 88 : 80, 7, USAGE_COLORS[index], "middle");
+  text("Ready", middle, round ? 170 : 164, 4, "#57f0e7", "middle");
+  text(note, middle, round ? 222 : 218, 3, USAGE_NOTE, "middle");
+  tools.forEach((_, at) => svg.append(make("circle", {cx:middle + (2 * at - tools.length + 1) * 10, cy:round ? 372 : 408,
+    r:at === index ? 5 : 3, fill:at === index ? "#ffffff" : USAGE_NOTE})));
+  return svg;
+}
+
 function boardUsage(tools, round) {
   const shown = usageShown(tools), side = round ? 466 : 480;
   const {svg, make, text} = boardPicture(side, shown.map(tool => `${tool.name} ${usagePercent(tool, "%")}`).join(", "));

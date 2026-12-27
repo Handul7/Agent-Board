@@ -299,10 +299,13 @@ def tightest(tool):
     return min(reversed(tool["windows"]), key=lambda item: item["left"])
 
 
-def encode(tools):
-    """Board frame: name,percent left,reset time,window for each tool. A percent of - is not known."""
+def encode(tools, version=1):
+    """Board frame: name,percent left,reset time,window for each tool. A percent of - is not known.
+
+    Version 3 adds when the numbers were read.
+    """
     parts = []
     for tool in tools:
         item = tightest(tool) if tool["windows"] else {"left": "-", "resets": 0, "label": "-"}
-        parts.append(f'{tool["name"]},{item["left"]},{item["resets"]},{item["label"]}')
+        parts.append(f'{tool["name"]},{item["left"]},{item["resets"]},{item["label"]}' + (f',{round(tool["time"])}' if version >= 3 else ""))
     return f"={';'.join(parts)}\n".encode("ascii")

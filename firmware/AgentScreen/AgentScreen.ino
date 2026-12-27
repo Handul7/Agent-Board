@@ -645,6 +645,9 @@ const char *drawnHomeStage = "";
 // Character view gives way to the quota when asked for it, and to a clock while no task needs the screen.
 bool usageAsked = false;
 
+// Browsing from the clock passes the tools before the chats. 0 is the clock.
+uint8_t idleTool = 0;
+
 bool usageShown() { return page == BoardView::Focus && liveMode && usage.count && usageAsked; }
 
 bool idleShown(uint8_t state) {
@@ -659,6 +662,8 @@ struct PanelCanvas {
   void bar(int16_t x, int16_t y, int16_t width, int16_t height, uint16_t color) {
     fillPanelRect(x, y, width, height, color);
   }
+
+  void dot(int16_t x, int16_t y, int16_t radius, uint16_t color) { fillPanelCircle(x, y, radius, color); }
 
   template <typename Ring>
   void rings(const Ring *rings, uint8_t count, int16_t dx, int16_t dy) {
@@ -716,18 +721,29 @@ struct IdleDrawn {
   UsageReport usage;
   IdleTexts texts{0, 0, ""};
   uint8_t step = 0;
+  char note[24] = "";
 } idleDrawn;
 
 void drawIdleHome() {
   const time_t now = time(nullptr);
   idleDrawn = {usage, IdleTexts(now, displayPower.offset, weather), usageStep(now)};
   PanelCanvas canvas;
-  drawIdle(canvas, idleDrawn.usage, idleDrawn.texts, kRound, idleDrawn.step);
+  if (idleTool > usage.count) idleTool = 0;
+  if (idleTool) {
+    toolNote(idleDrawn.note, usage.tools[idleTool - 1], now);
+    drawIdleTool(canvas, usage, idleTool - 1, idleDrawn.note, kRound, idleDrawn.step);
+  } else drawIdle(canvas, idleDrawn.usage, idleDrawn.texts, kRound, idleDrawn.step);
   focusDrawn = {true, false, 0, 0, 0};
 }
 
 void refreshIdleHome() {
   const time_t now = time(nullptr);
+  if (idleTool) {
+    char note[24] = "";
+    if (idleTool <= usage.count) toolNote(note, usage.tools[idleTool - 1], now);
+    if (!(usage == idleDrawn.usage) || usageStep(now) != idleDrawn.step || strcmp(note, idleDrawn.note)) drawStatus();
+    return;
+  }
   const IdleTexts texts(now, displayPower.offset, weather);
   if (!(usage == idleDrawn.usage) || usageStep(now) != idleDrawn.step || strcmp(texts.date, idleDrawn.texts.date) ||
       strcmp(texts.weather, idleDrawn.texts.weather)) {
@@ -763,6 +779,7 @@ void drawHome(uint32_t now) {
     drawIdleHome();
     return;
   }
+  idleTool = 0;
   if (page == BoardView::Focus) {
     drawFocus(now, state, card, primary);
     return;
@@ -945,9 +962,10 @@ void selectStatus(uint8_t status) {
 uint32_t pageShownAt = 0;
 
 void showPage(BoardView next) {
-  if (page == next && !usageAsked) return;
+  if (page == next && !usageAsked && !idleTool) return;
   page = next;
   usageAsked = false;
+  idleTool = 0;
   pageShownAt = millis();
   drawStatus();
 }
@@ -1132,9 +1150,9 @@ bool applyNotice(const char *frame) {
 bool applyUsage(const char *frame) {
   UsageReport next;
   if (!next.read(frame)) return false;
-  if (next == usage) return true;
+  const bool changed = !(next == usage);  // The read times do not count.
   usage = next;
-  if (usageShown()) drawStatus();  // The idle screen compares by itself.
+  if (changed && usageShown()) drawStatus();  // The idle screen compares by itself.
   return true;
 }
 
@@ -1360,7 +1378,20 @@ bool frameStart(int input) {
          input == '_';
 }
 
+// While nothing runs: clock, each tool, then the chats. Going back from the clock opens the chats at once.
+bool browseTools(Action action) {
+  if (!idleShown(homeStatus(teamCounts()))) return false;
+  if (action == Action::Next && idleTool < usage.count) ++idleTool;
+  else if (action == Action::Previous && idleTool) --idleTool;
+  else if (idleTool && !roster.count()) idleTool = 0;
+  else return false;
+  pageShownAt = millis();
+  drawStatus();
+  return true;
+}
+
 void switchCard(Action action) {
+  if (browseTools(action)) return;
   if (rosterMode && roster.count()) {
     const bool navigating = page == BoardView::Agent;
     showPage(BoardView::Agent);
@@ -1845,6 +1876,7 @@ void loop() {
       Serial.println("VIEWS V2");
       awaitingViewQuery = true;
     } else if (input == 'u') {
+      Serial.println("USAGE V3");
       Serial.println("USAGE V2");
       Serial.println("USAGE V1");
     } else if (input == ']') {
@@ -1886,7 +1918,7 @@ void loop() {
     if (onHomeScreen()) drawStatus();
   }
   // A chat, alert or requested quota left open would hide what the other agents are doing.
-  if (liveMode && (page == BoardView::Agent || page == BoardView::Alerts || usageAsked) &&
+  if (liveMode && (page == BoardView::Agent || page == BoardView::Alerts || usageAsked || idleTool) &&
       now - lastActivity >= kReturnMs && now - pageShownAt >= kReturnMs)
     showPage(BoardView::Focus);
   if (!kRound) userKey.update(kUserButton, buttons.userShort, buttons.userLong, now);

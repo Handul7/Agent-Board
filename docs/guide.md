@@ -6,7 +6,7 @@ The board shows **Ready**, **Working**, **Check** and **Done**. While nothing is
 
 | Do this | To |
 | --- | --- |
-| Tap the right or left half | Browse chats |
+| Tap the right or left half | Browse chats. While nothing runs, Claude, Gemini and GPT come first |
 | Hold for a second | See the remaining quota and when it resets. Hold again to go back |
 | Swipe up | See recent alerts |
 | Swipe down | See the overview, and again for the main view |

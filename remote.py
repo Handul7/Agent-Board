@@ -148,7 +148,7 @@ class State:
             offset, _ = display_power.timezone()
             pair = display_power.pairing(self.state_dir, board).get("id") if supports_display else None
             art = custom_art.load(self.state_dir, board) if display_version >= 4 else None
-            usage_frame = usage.encode(self.usage()) if usage_version else b""
+            usage_frame = usage.encode(self.usage(), usage_version) if usage_version else b""
             if usage_version >= 2:
                 usage_frame += weather.encode(self.weather())
             identity = json.dumps([layout, buttons, touch, power, art, manual, offset if supports_display else None, pair, data,
@@ -489,7 +489,7 @@ class Admin(Handler):
                 if not screen:
                     raise ValueError("BLE 화면 응답을 확인하세요.")
                 current = report.get("idle") is True  # Firmware with the idle clock.
-                usage_version = 2 if current else int(report.get("usage") is True)
+                usage_version = 3 if current and report.get("tools") is True else 2 if current else int(report.get("usage") is True)
                 buttons_version, touch_version = (4, 5) if current else (3, 4)
                 with state.lock:
                     display_power.sync_rotation(state.state_dir, board, screen)
@@ -663,7 +663,7 @@ class Device(Handler):
         view_version = int(self.headers.get("X-Board-Views") == "1")
         if view_version and self.headers.get("X-Board-View-Hints") == "1":
             view_version = 2
-        usage_version = {"1": 1, "2": 2}.get(self.headers.get("X-Board-Usage"), 0)
+        usage_version = {"1": 1, "2": 2, "3": 3}.get(self.headers.get("X-Board-Usage"), 0)
         reported_view = self.headers.get("X-Board-View", "agent")
         view = reported_view if view_version and reported_view in bridge.BOARD_VIEWS else "agent"
         if view == "home" and self.headers.get("X-Board-Focus") == "1":

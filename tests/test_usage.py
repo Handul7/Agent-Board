@@ -45,6 +45,8 @@ class UsageTests(unittest.TestCase):
                  "Gemini": {"time": "broken", "windows": []}}
         self.assertEqual(usage.encode(usage.current(saved, NOW)), f"=Claude,-,0,-;Gemini,-,0,-;GPT,3,{NOW + 60},5h\n".encode())
         self.assertEqual(usage.encode(usage.current(saved, NOW + 60)), f"=Claude,-,0,-;Gemini,-,0,-;GPT,40,{NOW + 9000},Week\n".encode())
+        self.assertEqual(usage.encode(usage.current(saved, NOW), 3),
+                         f"=Claude,-,0,-,0;Gemini,-,0,-,0;GPT,3,{NOW + 60},5h,{NOW}\n".encode())
         self.assertEqual(usage.encode(usage.current({}, NOW)), b"=\n")
 
     def test_claude_status_line_limits(self):

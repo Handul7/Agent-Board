@@ -647,7 +647,7 @@ def run(state_dir, device_serial, codex_root, board="square"):
                         badge, state, taps, mask = sync(connection, cards, portraits, focus_packet)
                         log(f"Board cached {mask.bit_count()} of {len(cards)} chat titles")
                 if usage_version:
-                    usage_frame = usage.encode(usage.load(state_dir))
+                    usage_frame = usage.encode(usage.load(state_dir), usage_version)
                     if usage_frame != applied_usage and apply_setting(connection, usage_frame, b"USAGE OK"):
                         applied_usage = usage_frame
                 if usage_version >= 2:

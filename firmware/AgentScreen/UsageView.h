@@ -17,6 +17,7 @@ struct UsageReport {
     char window[6] = {};
     uint8_t left = 0;
     uint32_t resets = 0;
+    uint32_t used = 0;  // When the numbers were read, right after the tool was used. 0 is not known.
 
     bool known() const { return left <= 100; }
 
@@ -42,7 +43,7 @@ struct UsageReport {
     return length;
   }
 
-  // name,percent left,reset time,window;...  A percent of - is not known yet.
+  // name,percent left,reset time,window,read time;...  A percent of - is not known yet. The read time may be missing.
   bool read(const char *frame) {
     UsageReport next;
     while (*frame) {
@@ -54,6 +55,7 @@ struct UsageReport {
           !BoardOverview::readUnsigned(frame, UINT32_MAX, tool.resets) || *frame++ != ',' ||
           !readWord(frame, tool.window, sizeof(tool.window)))
         return false;
+      if (*frame == ',' && !BoardOverview::readUnsigned(++frame, UINT32_MAX, tool.used)) return false;
       tool.left = left;
       if (*frame && (*frame++ != ';' || !*frame)) return false;
     }
@@ -68,10 +70,11 @@ constexpr uint16_t kUsageNote = 0x9CDB;
 constexpr uint16_t kUsageTitle = 0x579C;
 constexpr uint8_t kUsageLowPercent = 20;
 
+constexpr uint16_t kUsageBrands[] = {0xDBAA, 0x4C7F, 0x150F};  // Claude, Gemini and GPT.
+
 inline uint16_t usageColor(const UsageReport &report, uint8_t index) {
-  constexpr uint16_t colors[] = {0xDBAA, 0x4C7F, 0x150F};  // Claude, Gemini and GPT brand colors.
   if (!report.tools[index].known()) return kUsageNote;
-  return report.tools[index].left <= kUsageLowPercent ? kUsageLow : colors[index];
+  return report.tools[index].left <= kUsageLowPercent ? kUsageLow : kUsageBrands[index];
 }
 
 // The reset time turns red as well, because Claude's own color is close to red.
@@ -270,6 +273,86 @@ void drawIdle(Canvas &canvas, const UsageReport &report, const IdleTexts &texts,
     canvas.text(tool.name, ((center - width(tool.name, 2) / 2) & ~1) + dx, middle + 52 + dy, 2, usageColor(report, i));
     canvas.text(percent, ((center - width(percent, 3) / 2) & ~1) + dx, middle + 78 + dy, 3, usageColor(report, i));
   }
+}
+
+// The quota of one tool as an arc along the bottom of the round board, filled from the left.
+struct ToolArc {
+  static constexpr int radius = 214, inner = 200;
+  static constexpr float kHalf = 0.7f;
+  float fill = kHalf;
+  bool filled = false;
+  uint16_t color = 0;
+
+  bool paint(float dx, float dy, uint16_t &out) const {
+    const float distance = dx * dx + dy * dy;
+    if (distance > radius * radius || distance < inner * inner) return false;
+    const float angle = std::atan2(-dx, dy);  // 0 at the bottom, and more to the left.
+    const auto reaches = [&](float to) {
+      if (angle <= kHalf && angle >= to) return true;
+      constexpr float middle = (radius + inner) / 2.0f, cap = (radius - inner) / 2.0f;
+      for (const float end : {kHalf, to}) {
+        const float x = dx + middle * std::sin(end), y = dy - middle * std::cos(end);
+        if (x * x + y * y <= cap * cap) return true;
+      }
+      return false;
+    };
+    if (!reaches(-kHalf)) return false;
+    out = filled && reaches(fill) ? color : kUsageTrack;
+    return true;
+  }
+};
+
+inline void toolNote(char (&out)[24], const UsageReport::Tool &tool, uint32_t now) {
+  if (!tool.known()) {
+    strcpy(out, "No data yet");
+    return;
+  }
+  if (!tool.used || now < tool.used) {
+    out[0] = '\0';
+    return;
+  }
+  const uint32_t minutes = (now - tool.used) / 60;
+  if (minutes < 5) strcpy(out, "Used just now");
+  else if (minutes < 60) snprintf(out, sizeof(out), "Last used %um ago", unsigned(minutes / 5 * 5));
+  else if (minutes < 2880) snprintf(out, sizeof(out), "Last used %uh ago", unsigned(minutes / 60));
+  else snprintf(out, sizeof(out), "Last used %ud ago", unsigned(minutes / 1440));
+}
+
+// One tool, next to the clock while nothing runs.
+template <typename Canvas>
+void drawIdleTool(Canvas &canvas, const UsageReport &report, uint8_t index, const char *note, bool round, uint8_t step) {
+  constexpr int8_t kShiftX[] = {0, 4, 4, 0}, kShiftY[] = {0, 0, 4, 4};
+  const int dx = kShiftX[step], dy = kShiftY[step], middle = round ? 233 : 240;
+  const auto &tool = report.tools[index];
+  const uint16_t color = usageColor(report, index);
+  const auto centered = [&](const char *text, int y, int size, uint16_t ink) {
+    if (*text) canvas.text(text, ((middle - (int(strlen(text)) * 6 * size - size) / 2) & ~1) + dx, y + dy, size, ink);
+  };
+  if (round) {
+    ToolArc arc;
+    arc.filled = tool.known() && tool.left;
+    if (arc.filled) arc.fill = ToolArc::kHalf * (1 - tool.left / 50.0f);
+    arc.color = color;
+    canvas.rings(&arc, 1, dx, dy);
+  }
+  centered(tool.name, round ? 88 : 80, 7, kUsageBrands[index]);
+  centered("Ready", round ? 170 : 164, 4, 0x579C);
+  centered(note, round ? 222 : 218, 3, kUsageNote);
+  char percent[5], left[12];
+  usagePercent(percent, tool, "%");
+  if (round) {
+    snprintf(left, sizeof(left), "%s left", percent);
+    if (tool.known()) centered(left, 316, 3, color);
+  } else {
+    const int filled = tool.known() ? 384 * tool.left / 100 & ~1 : 0;
+    canvas.text("Quota left", 46 + dx, 318 + dy, 3, kUsageNote);
+    canvas.text(percent, 432 - int(strlen(percent)) * 18 + dx, 318 + dy, 3, color);
+    if (filled) canvas.bar(46 + dx, 350 + dy, filled, 14, color);
+    if (filled < 384) canvas.bar(46 + dx + filled, 350 + dy, 384 - filled, 14, kUsageTrack);
+  }
+  for (uint8_t i = 0; i < report.count; ++i)
+    canvas.dot(middle + (2 * i - report.count + 1) * 10 + dx, (round ? 372 : 408) + dy, i == index ? 5 : 3,
+               i == index ? 0xFFFF : kUsageNote);
 }
 
 // Canvas: text(string, x, y, size, color) and bar(x, y, width, height, color) take the top left
