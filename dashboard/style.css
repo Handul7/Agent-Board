@@ -367,11 +367,15 @@ button:disabled {
 }
 .round .screen-name { max-width: 68%; }
 
-.screen-title {
+/* A button ignores line clamping, so its text does it. */
+.screen-title > span {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.screen-title {
   font-weight: 800;
   line-height: 1.1;
   text-align: center;

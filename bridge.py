@@ -399,7 +399,7 @@ def card_titles(db, cards, chats):
     names = dict(chats or ())
     sessions = dict(db.execute("SELECT badge, session FROM avatars"))
     return {
-        badge: " ".join(names.get(sessions.get(badge), "").split())[:2048] or "제목 없음"
+        badge: agent_hub.label(names.get(sessions.get(badge)), "제목 없음")
         for badge, _ in cards
     }
 

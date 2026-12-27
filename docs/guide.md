@@ -10,7 +10,7 @@ The board shows **Ready**, **Working**, **Check** and **Done**. While nothing is
 | Hold for a second | See the remaining quota and when it resets. Hold again to go back |
 | Swipe up | See recent alerts |
 | Swipe down | See the overview, and again for the main view |
-| Double-tap | See the connection. Tap once to close it |
+| Hold **BOOT** | See the connection. Tap once to close it |
 | Press **PWR** | Rotate the display by 90° |
 
 The first touch or press only wakes a sleeping board. A new approval request wakes it for a minute, and once more after five minutes if nobody touched the board. Change gestures, buttons, brightness and sleep under **Board settings** in the dashboard. **Test gestures** there tries a change before you send it.
@@ -63,7 +63,7 @@ Start with `python3 remote_setup.py check`.
 | The board is not found | Use a cable that carries data. Hold **BOOT** while plugging in USB, then run `board` again |
 | An agent shows **Awaiting activity** | Start a new session in it and send a message. In Codex, trust the entries under **Hooks** first |
 | Claude quota is missing | It needs a Pro or Max plan and an installed, signed-in `claude` command. Run `claude` in Terminal once to check |
-| The board is offline on Wi-Fi | Check that the Mac is awake. Double-tap the display to see whether the board waits for Wi-Fi, its address, the clock or the host |
+| The board is offline on Wi-Fi | Check that the Mac is awake. The board shows whether it waits for Wi-Fi, its address, the clock or the host |
 
 ## Your data
 

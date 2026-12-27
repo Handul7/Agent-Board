@@ -54,12 +54,12 @@ int main() {
   CHECK(sent * 8 < side * side);
 
   TouchMapping touch;
-  CHECK(touch.action(Gesture::DoubleTap) == Action::Connection && touch.action(Gesture::Hold) == Action::Usage);
+  CHECK(touch.action(Gesture::DoubleTap) == Action::None && touch.action(Gesture::Hold) == Action::Usage);
   CHECK(touch.read("$045871221,4" + 1) && touch.action(Gesture::DoubleTap) == Action::First);
   CHECK(touch.read("0:5871221,4") && touch.action(Gesture::DoubleTap) == Action::Usage);
   CHECK(!touch.read("095871221,4") && !touch.read("0;5871221,4") && !touch.read("0/5871221,4"));
   // Reports every 12 ms: '#' pressed, '.' released, ' ' no answer. Returns the gestures in order.
-  const auto play = [](const char *reports, int drift = 0) {
+  const auto play = [](const char *reports, int drift = 0, bool doubleTap = true) {
     TouchInput input(480, 45);
     static char seen[16];
     int count = 0;
@@ -76,9 +76,9 @@ int main() {
         if (!input.down()) input.start(now, x, 200, false);
         note(input.sample(now, x, 200));
       } else if (reports[i] == '.') {
-        note(input.reportRelease(now, true, 20));
+        note(input.reportRelease(now, doubleTap, 20));
       }
-      note(input.tick(now, true, 20));
+      note(input.tick(now, doubleTap, 20));
     }
     seen[count] = 0;
     return static_cast<const char *>(seen);
@@ -94,6 +94,7 @@ int main() {
   CHECK(!strcmp(play(held, 35), "H"));
   CHECK(!strcmp(play("######......"), "L"));
   CHECK(!strcmp(play("#####.......####......"), "LD"));
+  CHECK(!strcmp(play("#####.......####.......####......", 0, false), "LLL"));  // Browsing with quick taps.
   CHECK(!strcmp(play("#####..................................####......"), "LL"));
   CHECK(!strcmp(play("##########......", 90), ">"));
 

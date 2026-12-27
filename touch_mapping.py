@@ -11,7 +11,7 @@ ACTIONS = tuple(action for action in BUTTON_ACTIONS if action != "rotate")
 
 LEGACY_SLOTS = ("tap", "doubleTap", "hold", "up", "down", "left", "right")
 SLOTS = (*LEGACY_SLOTS, "tapLeft", "tapRight")
-DEFAULT = dict(zip(SLOTS, ("none", "connection", "usage", "alerts", "home", "next", "previous",
+DEFAULT = dict(zip(SLOTS, ("none", "none", "usage", "alerts", "home", "next", "previous",
                            "previous", "next")))
 DEAD_ZONE_PERCENT = 4
 

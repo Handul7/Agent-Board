@@ -6,7 +6,7 @@ const VARIANTS = {
 const SIZES = {face:[4,21],name:[2,7],title:[45,110],status:[2,7]};
 const DEFAULT_BUTTONS = {userShort:"next",userLong:"wifi",bootShort:"previous",bootLong:"connection",powerShort:"rotate"};
 const BUTTONS = Object.keys(DEFAULT_BUTTONS);
-const DEFAULT_TOUCH = {tap:"none",doubleTap:"connection",hold:"usage",up:"alerts",down:"home",left:"next",right:"previous",tapLeft:"previous",tapRight:"next"};
+const DEFAULT_TOUCH = {tap:"none",doubleTap:"none",hold:"usage",up:"alerts",down:"home",left:"next",right:"previous",tapLeft:"previous",tapRight:"next"};
 const TOUCH_DEAD_ZONE_PERCENT = 4;
 const TOUCH_LABELS = {tapLeft:boardText("왼쪽 터치"),tapRight:boardText("오른쪽 터치"),doubleTap:boardText("두 번 터치"),hold:boardText("길게 누르기"),up:boardText("위로 스와이프"),down:boardText("아래로 스와이프"),left:boardText("왼쪽으로 스와이프"),right:boardText("오른쪽으로 스와이프")};
 const ACTIONS = {none:boardText("동작 없음"),next:boardText("다음 채팅"),previous:boardText("이전 채팅"),wifi:boardText("Wi-Fi 설정 화면"),first:boardText("첫 채팅"),
@@ -1073,7 +1073,7 @@ class BoardView {
     const status = $(".screen-state", this.root);
     const state = design ? this.previewState : card.state;
     name.textContent = (design || modern) && card.source ? `${card.name} / ${card.source}` : card.name;
-    title.textContent = this.data.example || card.badge === 0 ? boardText(card.title) : card.title;
+    title.firstElementChild.textContent = this.data.example || card.badge === 0 ? boardText(card.title) : card.title;
     const actor = card.name.toLowerCase();
     BoardPortraits.attach(face.firstElementChild, actor, STATES[state] || "ready", this.data.art?.[actor]);
     face.setAttribute("aria-label", card.name);

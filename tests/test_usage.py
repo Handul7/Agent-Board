@@ -108,7 +108,7 @@ class UsageTests(unittest.TestCase):
             self.assertEqual(collector.claude({"time": NOW + 5020}, NOW + 9010)["windows"], [2])
 
     def test_older_firmware_receives_an_action_it_knows(self):
-        touch = dict(touch_mapping.DEFAULT, up="alerts")
+        touch = dict(touch_mapping.DEFAULT, doubleTap="connection")
         self.assertEqual(touch_mapping.encode(touch, 5), b"$05:871221,4\n")
         self.assertEqual(touch_mapping.encode(touch, 4), b"$055871221,4\n")
         self.assertNotIn(b":", touch_mapping.encode(touch, 1))
