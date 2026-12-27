@@ -1640,7 +1640,7 @@ void dispatchGesture(Gesture gesture, uint32_t now) {
 }
 
 void readTouch(uint32_t now) {
-  static TouchInput input(kWidth, kRound ? 28 : 0);
+  static TouchInput input(kWidth, kRound ? 28 : 45);
   static uint32_t lastSample = 0;
   static uint32_t lastInterrupt = 0;
   static uint8_t inputRotation = 0;
@@ -1657,7 +1657,7 @@ void readTouch(uint32_t now) {
   const bool showingPanel = nearby::state() == 1 || wifiPanel || wifiHelp || connectionPanel;
   const bool doubleTapEnabled = !showingPanel && touchMapping.action(Gesture::DoubleTap) != Action::None;
   // Retry a missed read shortly after an interrupt, even if it never started a contact.
-  const bool retry = kRound && lastInterrupt && now - lastInterrupt < 55;
+  const bool retry = lastInterrupt && now - lastInterrupt < 55;
   if (pending || ((input.down() || retry) && now - lastSample >= 12)) {
     lastSample = now;
     int16_t x = 0, y = 0;

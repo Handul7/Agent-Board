@@ -11,6 +11,7 @@ SOURCE = r"""
 #include <cstdio>
 #include "Roster.h"
 #include "ScreenLayout.h"
+#include "TouchInput.h"
 #include "TouchMapping.h"
 #include "UsageView.h"
 
@@ -57,6 +58,45 @@ int main() {
   CHECK(touch.read("$045871221,4" + 1) && touch.action(Gesture::DoubleTap) == Action::First);
   CHECK(touch.read("0:5871221,4") && touch.action(Gesture::DoubleTap) == Action::Usage);
   CHECK(!touch.read("095871221,4") && !touch.read("0;5871221,4") && !touch.read("0/5871221,4"));
+  // Reports every 12 ms: '#' pressed, '.' released, ' ' no answer. Returns the gestures in order.
+  const auto play = [](const char *reports, int drift = 0) {
+    TouchInput input(480, 45);
+    static char seen[16];
+    int count = 0;
+    uint32_t now = 1000;
+    const auto note = [&](Gesture gesture) {
+      if (gesture == Gesture::None || count == 15) return;
+      seen[count++] = gesture == Gesture::Hold ? 'H' : gesture == Gesture::DoubleTap ? 'D'
+                    : gesture == Gesture::TapLeft ? 'L' : gesture == Gesture::Right ? '>' : '?';
+    };
+    const int length = strlen(reports);
+    for (int i = 0; i < length; ++i, now += 12) {
+      const int x = 100 + drift * i / length;
+      if (reports[i] == '#') {
+        if (!input.down()) input.start(now, x, 200, false);
+        note(input.sample(now, x, 200));
+      } else if (reports[i] == '.') {
+        note(input.reportRelease(now, true, 20));
+      }
+      note(input.tick(now, true, 20));
+    }
+    seen[count] = 0;
+    return static_cast<const char *>(seen);
+  };
+  char held[121];
+  memset(held, '#', 120);
+  held[120] = 0;
+  memcpy(held + 110, "..........", 10);
+  CHECK(!strcmp(play(held), "H"));
+  // Interruptions while the finger rests must not split a hold into taps, or repeat it.
+  for (int at = 5; at < 105; at += 9) memcpy(held + at, at % 2 ? "..." : "   ", 3);
+  CHECK(!strcmp(play(held), "H"));
+  CHECK(!strcmp(play(held, 35), "H"));
+  CHECK(!strcmp(play("######......"), "L"));
+  CHECK(!strcmp(play("#####.......####......"), "LD"));
+  CHECK(!strcmp(play("#####..................................####......"), "LL"));
+  CHECK(!strcmp(play("##########......", 90), ">"));
+
   ButtonMapping buttons;
   CHECK(buttons.read("132:9") && buttons.bootLong == Action::Usage && !buttons.read("132;9"));
 

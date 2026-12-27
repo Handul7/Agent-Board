@@ -6,11 +6,13 @@
 
 class TouchInput {
  public:
-  static constexpr uint32_t kReleaseMs = 85;
+  static constexpr uint32_t kReleaseMs = 180;  // Without any report from the panel.
   static constexpr uint32_t kHoldMs = 800;
   static constexpr uint32_t kDoubleTapMs = 240;
+  static constexpr int kMoveDistance = 36;  // A resting finger drifts less than this.
 
-  explicit TouchInput(int16_t width = 480, uint8_t releaseDebounceMs = 0)
+  // The panel can report a release for a moment while the finger still rests on it.
+  explicit TouchInput(int16_t width, uint8_t releaseDebounceMs)
       : width_(width), releaseDebounceMs_(releaseDebounceMs) {}
 
   bool down() const { return down_; }
@@ -37,7 +39,7 @@ class TouchInput {
     releasePending_ = false;
     endX_ = x;
     endY_ = y;
-    moved_ |= abs(x - startX_) >= 24 || abs(y - startY_) >= 24;
+    moved_ |= abs(x - startX_) >= kMoveDistance || abs(y - startY_) >= kMoveDistance;
     if (!consumed_ && !moved_ && now - startedAt_ >= kHoldMs) {
       consumed_ = true;
       return Gesture::Hold;
@@ -47,22 +49,18 @@ class TouchInput {
 
   Gesture tick(uint32_t now, bool doubleTapEnabled, uint8_t deadZone = TouchMapping::kDefaultDeadZone) {
     if (pendingTap_ != Gesture::None && now - lastTap_ >= kDoubleTapMs) pendingTap_ = Gesture::None;
-    const uint32_t timeout = releaseDebounceMs_ ? 180 : kReleaseMs;
-    if (!down_ || now - lastContact_ < timeout) return Gesture::None;
+    if (!down_ || now - lastContact_ < kReleaseMs) return Gesture::None;
     return release(lastContact_, doubleTapEnabled, deadZone);
   }
 
   Gesture reportRelease(uint32_t now, bool doubleTapEnabled, uint8_t deadZone) {
     if (!down_) return Gesture::None;
-    if (releaseDebounceMs_) {
-      if (!releasePending_) {
-        releasePending_ = true;
-        releaseSince_ = now;
-      }
-      if (now - releaseSince_ < releaseDebounceMs_) return Gesture::None;
-      now = releaseSince_;
+    if (!releasePending_) {
+      releasePending_ = true;
+      releaseSince_ = now;
     }
-    return release(now, doubleTapEnabled, deadZone);
+    if (now - releaseSince_ < releaseDebounceMs_) return Gesture::None;
+    return release(releaseSince_, doubleTapEnabled, deadZone);
   }
 
   Gesture release(uint32_t now, bool doubleTapEnabled, uint8_t deadZone = TouchMapping::kDefaultDeadZone) {
@@ -72,10 +70,10 @@ class TouchInput {
 
     const int dx = endX_ - startX_;
     const int dy = endY_ - startY_;
-    if (abs(dy) >= 36 && abs(dy) * 4 > abs(dx) * 5) {
+    if (abs(dy) >= kMoveDistance && abs(dy) * 4 > abs(dx) * 5) {
       return dy < 0 ? Gesture::Up : Gesture::Down;
     }
-    if (abs(dx) >= 36 && abs(dx) * 4 > abs(dy) * 5) {
+    if (abs(dx) >= kMoveDistance && abs(dx) * 4 > abs(dy) * 5) {
       return dx < 0 ? Gesture::Left : Gesture::Right;
     }
     if (moved_) return Gesture::None;
