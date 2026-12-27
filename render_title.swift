@@ -15,7 +15,19 @@ let text = NSAttributedString(string: title, attributes: attributes)
 let token = CTLineCreateWithAttributedString(NSAttributedString(string: "…", attributes: attributes))
 let typesetter = CTTypesetterCreateWithAttributedString(text)
 let lineWidth = Double(width - 8)
-let firstLength = CTTypesetterSuggestLineBreak(typesetter, 0, lineWidth)
+var firstLength = CTTypesetterSuggestLineBreak(typesetter, 0, lineWidth)
+// Core Text may break Korean inside a word. Prefer the last space, unless the rest then no longer fits.
+if firstLength > 0 && firstLength < text.length {
+    let space = (title as NSString).rangeOfCharacter(from: .whitespaces, options: .backwards,
+                                                     range: NSRange(location: 0, length: firstLength))
+    if space.location != NSNotFound && space.location > 0 {
+        let start = space.location + space.length
+        let rest = text.attributedSubstring(from: NSRange(location: start, length: text.length - start))
+        if CTLineGetTypographicBounds(CTLineCreateWithAttributedString(rest), nil, nil, nil) <= lineWidth {
+            firstLength = start
+        }
+    }
+}
 let twoLines = firstLength > 0 && firstLength < text.length
 
 guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,

@@ -524,6 +524,8 @@ button:disabled {
 }
 .screen-message .summary-state { position: static; transform: none; color: #e5e9f0; }
 .screen-message span { font-size: 5.5cqw; }
+/* Break Korean between words, and inside one only when it does not fit. */
+.screen { word-break: keep-all; overflow-wrap: anywhere; }
 
 .preview-options {
   display: flex;
