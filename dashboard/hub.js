@@ -6,7 +6,7 @@
   const hookSignals = {UserPromptSubmit:boardText("작업 시작"), PreToolUse:boardText("도구 실행"), PermissionRequest:boardText("승인 요청"),
     PostToolUse:boardText("도구 실행 완료"), Stop:boardText("작업 종료"), Interrupt:boardText("작업 중단"), SessionEnd:boardText("세션 종료"),
     PostToolBatch:boardText("도구 실행 완료"), StopFailure:boardText("작업 실패"), PreInvocation:boardText("작업 중"), Elicitation:boardText("입력 요청"), ElicitationResult:boardText("입력 완료")};
-  const pages = ["desk", "agents", "alerts", "boards"];
+  const pages = ["boards", "agents", "alerts"];
   const avatars = new Set(["RODI","JARVIS","YUL","LUDWIG","ANNE","ARGOS","DOTS"]);
   const dateFormat = new Intl.DateTimeFormat(boardLocale, {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"});
   const relativeTime = new Intl.RelativeTimeFormat(boardLocale, {numeric:"always"});
@@ -25,7 +25,6 @@
 
   function page() {
     const requested = location.hash.slice(1);
-    if (!requested || requested === "desk") return "desk";
     return hub?.enabled && pages.includes(requested) ? requested : "boards";
   }
 

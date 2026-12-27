@@ -19,10 +19,9 @@ To see the outdoor temperature next to the date, run `python3 remote_setup.py we
 
 ## In the dashboard
 
-- **Desk** shows one board the way it looks now. **Edit view** changes the portrait, task and size in this browser only.
+- **Board settings** shows what is on the board now and changes the board itself: layout, portraits, display, controls and connection. **Full screen** turns the browser into a desk display. **Edit view** there changes the portrait, task and size in this browser only.
 - **Agent activity** lists approvals, running tasks, quota and connected agents.
 - **Alerts** keeps earlier approvals and results.
-- **Board settings** changes the board itself: layout, portraits, display, controls and connection.
 
 The dashboard is in Korean and English and follows your browser. The menu at the bottom of a page changes it.
 

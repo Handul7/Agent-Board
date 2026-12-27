@@ -23,7 +23,7 @@
 <body>
   <header class="top">
     <div class="top-inner">
-      <a class="brand" href="#desk"><i aria-hidden="true"></i><span>에이전트 보드</span></a>
+      <a class="brand" href="#boards"><i aria-hidden="true"></i><span>에이전트 보드</span></a>
       <div class="top-actions">
         <span id="host" class="pill waiting" aria-live="polite">Mac 확인 중</span>
       </div>
@@ -31,24 +31,23 @@
   </header>
   <main>
     <nav id="hub-nav" class="hub-nav" aria-label="에이전트 보드 메뉴">
-      <a href="#desk" data-page="desk"><span class="ui-icon icon-screen" aria-hidden="true"></span><span>데스크</span></a>
+      <a href="#boards" data-page="boards"><span class="ui-icon icon-layout" aria-hidden="true"></span><span>보드 설정</span></a>
       <a href="#agents" data-page="agents"><span class="ui-icon icon-activity" aria-hidden="true"></span><span>에이전트 현황</span></a>
       <a href="#alerts" data-page="alerts"><span class="ui-icon icon-bell" aria-hidden="true"></span><span>알림함</span> <span id="unread-count" hidden></span></a>
-      <a href="#boards" data-page="boards"><span class="ui-icon icon-layout" aria-hidden="true"></span><span>보드 설정</span></a>
     </nav>
     <div id="notice" class="notice" role="status" hidden></div>
     <p id="board-error" class="board-error" role="status" hidden></p>
-    <section id="desk-page" aria-label="데스크">
+    <section id="desk-page" tabindex="-1" aria-label="전체 화면" hidden>
       <div class="night-stage">
         <canvas class="night-sky" aria-hidden="true"></canvas>
         <div class="desk-bar">
-          <div class="desk-tabs" role="group" aria-label="데스크 보기 선택">
+          <div class="desk-tabs" role="group" aria-label="보기 선택">
             <button type="button" data-mode="focus" aria-pressed="true">기본 화면</button>
             <button type="button" data-mode="home" aria-pressed="false">전체 현황</button>
           </div>
           <div class="desk-tools">
             <button id="desk-edit" type="button" aria-controls="desk-editor" aria-expanded="false" aria-label="화면 편집"><span class="desk-sliders" aria-hidden="true"></span><span>화면 편집</span></button>
-            <button id="desk-full" type="button" aria-pressed="false" aria-label="전체 화면" title="전체 화면"><span aria-hidden="true"></span></button>
+            <button id="desk-full" type="button" aria-label="전체 화면 종료" title="전체 화면 종료"><span aria-hidden="true"></span></button>
           </div>
         </div>
         <div class="desk-pair"></div>
@@ -61,18 +60,17 @@
           <button class="plain" id="desk-close" type="button">닫기</button>
         </div>
         <div class="desk-controls">
-          <div class="desk-portraits" role="group" aria-label="데스크 캐릭터"></div>
+          <div class="desk-portraits" role="group" aria-label="캐릭터"></div>
           <label class="desk-task"><span>작업</span><select></select></label>
           <label class="desk-size"><span>캐릭터 크기</span><input type="range" min="45" max="71" step="1"><output></output></label>
         </div>
         <div class="desk-editor-foot">
-          <span>이 브라우저의 데스크에만 적용돼요.</span>
-          <a href="#boards" id="desk-settings">보드 설정</a>
+          <span>이 브라우저의 전체 화면에만 적용돼요.</span>
         </div>
       </div>
     </section>
     <template id="desk-device">
-      <button type="button" class="desk-device" aria-controls="desk-editor">
+      <div class="desk-device" role="img">
         <span class="desk-case">
           <span class="screen">
             <span class="screen-summary screen-home">
@@ -86,7 +84,7 @@
           </span>
         </span>
         <span class="desk-caption"><b></b><span class="desk-source"></span><span class="desk-connection"></span></span>
-      </button>
+      </div>
     </template>
     <section id="agents-page" class="hub-page" aria-labelledby="agents-heading" hidden>
       <div class="hub-intro">
@@ -158,6 +156,7 @@
           <div class="preview-options" role="group" aria-label="미리보기 유형">
             <button type="button" data-preview-mode="live" aria-pressed="true"><span class="ui-icon icon-screen" aria-hidden="true"></span><span>실물 화면</span></button>
             <button type="button" data-preview-mode="design" aria-pressed="false"><span class="ui-icon icon-layout" aria-hidden="true"></span><span>디자인 미리보기</span></button>
+            <button type="button" class="open-scene"><span class="desk-expand" aria-hidden="true"></span><span>전체 화면</span></button>
           </div>
           <div class="preview">
             <div class="device-frame">

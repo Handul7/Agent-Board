@@ -57,7 +57,7 @@ cd Agent-Board
 python3 remote.py --demo --state-dir ./state/demo --admin-port 8887 --device-port 8888 --serve-port 8889
 ```
 
-Open <http://127.0.0.1:8887/>. **Desk** shows the square or round board. Under **Board settings → Design preview** you can switch between Ready, Working, Check and Done, and try taps and swipes. Press `Ctrl+C` in Terminal to stop.
+Open <http://127.0.0.1:8887/>. Choose the square or round board. **Design preview** lets you switch between Ready, Working, Check and Done, and try taps and swipes. **Full screen** shows the board on its own. Press `Ctrl+C` in Terminal to stop.
 
 ### Install it on your Mac
 

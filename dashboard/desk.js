@@ -1,4 +1,4 @@
-// Desk follows the host roster even when a physical screen is asleep.
+// The full-screen scene, opened from the board settings. It follows the host roster even when a physical screen is asleep.
 // Display preferences stay in this browser and never enter a board packet.
 (() => {
   const root = $("#desk-page");
@@ -19,7 +19,7 @@
   switcher.append(...boardButtons("data-device"));
   const order = ["NEEDS YOU", "WORKING", "COMPLETE", "READY"];
   let mode = "focus";
-  let active = selectedBoard;  // Desk and board settings share one selection.
+  let active = selectedBoard;  // Shared with the board settings.
   let data = latest;
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch {}
@@ -39,7 +39,6 @@
     };
     const unit = $("#desk-device").content.firstElementChild.cloneNode(true);
     unit.classList.add(id);
-    unit.addEventListener("click", () => openEditor());
     $(".desk-pair", root).append(unit);
     units[id] = unit;
   }
@@ -70,7 +69,7 @@
       const examples = id === "square" ? ["working","attention","ready","complete"] : ["attention","working","ready","complete"];
       return examples.map(key => ({...DESIGN_TASKS[key], badge:DEMO_KEYS.indexOf(key) + 1}));
     }
-    // An offline device's settings panel may use sample cards. Keep them out of Desk.
+    // An offline device's settings panel may use sample cards. Keep them out of the scene.
     if (!board.hasTasks) return [];
     return [...board.cards].sort((a,b) => order.indexOf(a.state) - order.indexOf(b.state));
   }
@@ -116,8 +115,7 @@
     const connection = !board ? boardText(sessionExpired ? "세션 만료" : hostUnavailable ? "Mac 응답 없음" : "연결 확인 중")
       : data.demo ? "" : !board.method ? (board.paired ? boardText("오프라인") : statusOf(board)[0])
       : board.screen?.screenOn === false ? boardText("화면 꺼짐") : "";
-    unit.setAttribute("aria-expanded", String(!editor.hidden));
-    unit.setAttribute("aria-label", [VARIANTS[id].name, actor.toUpperCase(), status, title, connection, boardText("화면 편집")].filter(Boolean).join(" · "));
+    unit.setAttribute("aria-label", [VARIANTS[id].name, actor.toUpperCase(), status, title, connection].filter(Boolean).join(" · "));
     screen.classList.toggle("focused", focused);
     screen.dataset.state = data ? state : "offline";
     screen.style.setProperty("--face-width", prefs.size + "%");
@@ -171,6 +169,7 @@
   }
 
   function render() {
+    if (root.hidden) return;
     const owned = ownedBoards(data);
     active = owned.includes(selectedBoard) ? selectedBoard : owned[0];
     for (const id of Object.keys(units)) units[id].hidden = id !== active;
@@ -192,7 +191,6 @@
     editor.hidden = false;
     render();
     save();
-    root.scrollIntoView({block:"nearest"});
   }
   function closeEditor() {
     editor.hidden = true;
@@ -227,50 +225,56 @@
   });
   document.addEventListener("board-selected", render);
 
-  // Keep a full-screen desk lit. Browsers drop the lock whenever the tab is hidden.
+  // Keep the scene lit. Browsers drop the lock whenever the tab is hidden.
   let wakeLock = null;
   async function keepAwake() {
-    if (wakeLock || document.hidden || !root.classList.contains("immersive")) return;
+    if (wakeLock || document.hidden || root.hidden) return;
     try {
       const lock = await navigator.wakeLock?.request("screen");
       if (!lock) return;
-      if (wakeLock || !root.classList.contains("immersive")) { lock.release(); return; }
+      if (wakeLock || root.hidden) { lock.release(); return; }
       wakeLock = lock;
       lock.addEventListener("release", () => { if (wakeLock === lock) wakeLock = null; });
     } catch {}
   }
   document.addEventListener("visibilitychange", keepAwake);
 
-  function immersive(enabled) {
-    root.classList.toggle("immersive", enabled);
-    for (const unit of Object.values(units)) unit.disabled = enabled;
-    full.setAttribute("aria-pressed", String(enabled));
-    full.title = boardText(enabled ? "전체 화면 종료" : "전체 화면");
-    full.setAttribute("aria-label", full.title);
-    if (enabled) keepAwake();
-    else wakeLock?.release();
+  const behind = document.querySelectorAll("header.top, #hub-nav, .hub-page, main > footer");
+  let opener;
+  function show(open) {
+    if (root.hidden !== open) return;
+    root.hidden = !open;
+    for (const item of behind) item.inert = open;
+    if (open) {
+      editor.hidden = true;
+      render();
+      keepAwake();
+      root.focus({preventScroll:true});
+    } else {
+      wakeLock?.release();
+      opener?.focus({preventScroll:true});
+    }
   }
-  async function exit() {
-    immersive(false);
-    if (document.fullscreenElement === root) await document.exitFullscreen();
+  function exit() {
+    show(false);
+    if (document.fullscreenElement === root) document.exitFullscreen().catch(() => {});
   }
-  full.addEventListener("click", async () => {
-    if (root.classList.contains("immersive")) return exit();
-    editor.hidden = true;
-    render();
-    immersive(true);
-    // Installed web apps and mobile Safari may only support the in-page fallback.
-    try { await root.requestFullscreen?.(); } catch {}
-  });
-  document.addEventListener("fullscreenchange", () => immersive(document.fullscreenElement === root));
+  for (const button of document.querySelectorAll(".open-scene")) {
+    button.addEventListener("click", async () => {
+      opener = button;
+      show(true);
+      // Installed web apps and mobile Safari may only support the in-page fallback.
+      try { await root.requestFullscreen?.(); } catch {}
+    });
+  }
+  full.addEventListener("click", exit);
+  document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) show(false); });
   document.addEventListener("keydown", event => {
     if (event.key !== "Escape" || root.hidden) return;
-    if (root.classList.contains("immersive")) exit();
-    else if (!editor.hidden) closeEditor();
+    if (editor.hidden) exit();
+    else closeEditor();
   });
-  window.addEventListener("hashchange", () => {
-    if (root.classList.contains("immersive")) exit();
-  });
+  window.addEventListener("hashchange", exit);
   document.addEventListener("desk-status", event => {
     data = event.detail;
     render();

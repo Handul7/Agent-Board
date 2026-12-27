@@ -57,7 +57,7 @@ cd Agent-Board
 python3 remote.py --demo --state-dir ./state/demo --admin-port 8887 --device-port 8888 --serve-port 8889
 ```
 
-<http://127.0.0.1:8887/>을 엽니다. **데스크**에서 사각형과 원형 보드를 바꿔 봅니다. **보드 설정 → 디자인 미리보기**에서는 Ready, Working, Check, Done을 바꾸고 터치와 밀기를 시험할 수 있습니다. 끝낼 때는 터미널에서 `Ctrl+C`를 누릅니다.
+<http://127.0.0.1:8887/>을 엽니다. 사각형과 원형 보드를 골라 봅니다. **디자인 미리보기**에서는 Ready, Working, Check, Done을 바꾸고 터치와 밀기를 시험할 수 있습니다. **전체 화면**은 보드만 크게 보여 줍니다. 끝낼 때는 터미널에서 `Ctrl+C`를 누릅니다.
 
 ### 내 Mac에 설치하기
 

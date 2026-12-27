@@ -1,16 +1,20 @@
 /* The scene is a still canvas behind the displays. Only portraits animate. */
-#desk-page:not([hidden]) ~ footer { display: none; }
 #desk-page {
   --night-line: #a7b0db30;
   --night-ink: #f1f2ff;
   --night-muted: #c0c5df;
-  position: relative;
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
   container-type: inline-size;
   color: var(--night-ink);
-  border-radius: 20px;
   background: #101329;
+  outline: none;
   overflow: hidden;
-  box-shadow: 0 16px 48px -28px #000b;
 }
 .night-stage {
   position: relative;
@@ -19,15 +23,6 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  border-radius: inherit;
-}
-.night-stage::after {
-  position: absolute;
-  content: "";
-  inset: 0;
-  border-radius: inherit;
-  border: 1px solid var(--night-line);
-  pointer-events: none;
 }
 .night-sky { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; z-index: -1; }
 .desk-bar {
@@ -90,7 +85,7 @@
 .desk-sliders::before { left: 3px; top: -3.5px; }
 .desk-sliders::after { right: 2px; bottom: -3.5px; }
 #desk-full { width: 40px; padding: 0; }
-#desk-full span {
+#desk-full span, .desk-expand {
   width: 16px;
   height: 16px;
   border: 2px solid currentColor;
@@ -111,14 +106,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: min(38cqw, 420px);
-  padding: 0;
+  width: min(60cqw, 58dvh, 640px);
   gap: clamp(14px, 2cqw, 24px);
   color: inherit;
-  background: transparent;
-  border: 0;
-  border-radius: 16px;
-  outline-offset: 6px;
 }
 .desk-device.round { --rim: 50%; }
 .desk-case {
@@ -154,10 +144,8 @@
 .desk-caption span:empty { display: none; }
 .desk-caption span::before { content: "·"; margin-right: 10px; }
 .desk-connection { font-size: .8rem; color: #c1c6dc; }
-.desk-switch { margin-bottom: clamp(24px, 4cqw, 48px); }
 .desk-switch button { display: flex; align-items: center; gap: 7px; }
 #desk-waiting {
-  margin-bottom: 16px;
   min-height: 36px;
   padding: 0 16px;
   font-size: .84rem;
@@ -191,7 +179,6 @@
 .desk-editor-head h2 { font-size: 1rem; }
 #desk-close { min-height: 32px; font-size: .825rem; padding: 6px 13px; }
 .desk-editor-foot { font-size: .8125rem; color: var(--night-muted); margin-top: 14px; }
-.desk-editor-foot a { color: #c0caff; text-underline-offset: 3px; white-space: nowrap; }
 .desk-controls { display: grid; grid-template-columns: 1.45fr 1fr 1fr; gap: 2.5cqw; margin-top: 14px; align-items: center; }
 .desk-portraits { display: grid; grid-template-columns: repeat(8,minmax(0,1fr)); gap: 4px; }
 .desk-portraits button { display: grid; place-items: center; min-height: 44px; padding: 0; font-size: .78rem; background: #0e1120; border: 1px solid #373c52; }
@@ -202,33 +189,28 @@
 .desk-task select, .desk-size input { width: 100%; accent-color: #b8c3ff; }
 .desk-task select { height: 38px; color: var(--night-ink); background: #0e1120; padding-inline: 8px; border: 1px solid #383e54; border-radius: 8px; text-overflow: ellipsis; }
 .desk-size output { font-variant-numeric: tabular-nums; }
-.customizing .desk-pair { padding-block: 14px 32px; }
 .customizing .desk-device { width: min(32cqw, 33dvh, 330px); }
-.customizing .night-stage { border-radius: 0; }
 
-body:has(#desk-page.immersive) { overflow: hidden; }
-#desk-page.immersive { position: fixed; inset: 0; z-index: 30; border-radius: 0; width: 100%; height: 100%; }
-.immersive .night-stage { height: 100%; }
-.immersive .desk-bar { position: absolute; top: 0; right: 0; width: auto; z-index: 1; }
-.immersive .desk-tabs:not(.desk-switch), .immersive #desk-edit { display: none; }
-.immersive .desk-pair { padding: 0; }
-.immersive .desk-switch { position: absolute; bottom: max(10px, env(safe-area-inset-bottom)); margin: 0; }
-.immersive #desk-waiting { position: absolute; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 62px); margin: 0; }
-.immersive .desk-device { width: min(60cqw, 67dvh, 640px); cursor: default; opacity: 1; }
-.immersive #desk-full { background: #0b102255; opacity: .55; }
-.immersive #desk-full:is(:hover, :focus-visible) { opacity: 1; }
-.immersive #desk-full span { transform: scale(.78); }
+body:has(#desk-page:not([hidden])) { overflow: hidden; }
+#desk-page .night-stage { flex: 1; min-height: 0; }
+.desk-bar { position: absolute; top: 0; z-index: 1; }
+.night-stage .desk-pair { padding: 0; }
+.desk-switch { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); }
+#desk-waiting { position: absolute; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 58px); }
+/* Quiet until used, so that only the board stands out. */
+@media (hover: hover) {
+  #desk-page:not(.customizing) :is(.desk-bar, .desk-switch) { opacity: .5; transition: opacity .2s; }
+  #desk-page :is(.desk-bar, .desk-switch):is(:hover, :focus-within) { opacity: 1; }
+}
 
 @container (max-width: 920px) {
   .desk-controls { grid-template-columns: 1fr 1fr; }
   .desk-portraits { grid-column: 1/-1; width: min(440px, 100%); justify-self: center; }
-  .desk-device { width: 46cqw; }
   .desk-caption { gap: 6px; font-size: .825rem; }
   .desk-caption span::before { margin-right: 6px; }
 }
 @container (max-width: 600px) {
-  .desk-pair { padding: 18px 0 20px; }
-  .desk-device { width: min(74cqw, 340px); }
+  .desk-device { width: min(76cqw, 52dvh); }
   .desk-tools { gap: 5px; }
   #desk-edit { width: 40px; padding: 0; }
   #desk-edit span + span { display: none; }
@@ -237,10 +219,7 @@ body:has(#desk-page.immersive) { overflow: hidden; }
   .desk-portraits { gap: 3px; }
   .desk-portraits button { font-size: .7rem; }
   .desk-size { min-height: 36px; }
-  .customizing .desk-pair { padding: 2px 0 12px; }
   .customizing .desk-device { width: min(62cqw, 28dvh, 240px); gap: 9px; }
-  .customizing .desk-switch { margin-bottom: 12px; }
-  .immersive .desk-device { width: min(76cqw, 56dvh); }
 }
 @container (max-width: 350px) {
   .desk-bar { padding: 9px; }
@@ -251,4 +230,11 @@ body:has(#desk-page.immersive) { overflow: hidden; }
 @media (pointer: coarse) {
   .desk-tools button, .desk-tabs button, #desk-close, #desk-waiting, .desk-task select { min-height: 44px; }
   .desk-task select { font-size: 16px; }
+}
+
+.preview-options .open-scene { margin-left: auto; }
+.preview-options .desk-expand { width: 13px; height: 13px; border-width: 1.5px; }
+@media (max-width: 480px) {
+  .open-scene { width: 38px; justify-content: center; }
+  .open-scene span + span { position: absolute; clip-path: inset(50%); }
 }
