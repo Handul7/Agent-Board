@@ -44,7 +44,7 @@ function boardPicture(side, label) {
   return {svg, make, text};
 }
 
-/* The idle screen, the same on both boards: one ring of three parts around the time. temperature: 3C or empty. */
+/* The idle screen: the time over three bars, or inside a ring of three parts on the round board. temperature: 3C or empty. */
 function boardIdle(tools, round, temperature) {
   const side = round ? 466 : 480, middle = side / 2;
   const shown = usageShown(tools), now = new Date();
@@ -60,24 +60,33 @@ function boardIdle(tools, round, temperature) {
     svg.append(make("path", {d:`M ${point(from)} A ${radius} ${radius} 0 ${to - from > Math.PI ? 1 : 0} 1 ${point(to)}`,
       fill:"none", stroke:color, "stroke-width":14, "stroke-linecap":"round"}));
   };
-  shown.forEach((tool, index) => {
+  if (round) shown.forEach((tool, index) => {
     const from = Math.PI + index * part + gap / 2, length = part - gap;
     arc(from, from + length, "#21263a");
     if (tool.left) arc(from, from + length * tool.left / 100, tool.color);
   });
-  text(clock, middle, middle - 116, 10, "#ffffff", "middle");
+  text(clock, middle, round ? 117 : 54, round ? 10 : 12, "#ffffff", "middle");
+  const line = round ? 223 : 174;
   const width = (value, size) => value.length * 6 * size - size;
   const total = width(date, 3) + (temperature ? 26 + width(temperature.slice(0, -1), 3) + 16 + width("C", 3) : 0);
   let x = middle - total / 2;
-  text(date, x, middle - 10, 3, USAGE_NOTE);
+  text(date, x, line, 3, USAGE_NOTE);
   if (temperature) {
     x += width(date, 3) + 26;
-    text(temperature.slice(0, -1), x, middle - 10, 3, "#ffffff");
+    text(temperature.slice(0, -1), x, line, 3, "#ffffff");
     x += width(temperature.slice(0, -1), 3) + 4;
-    svg.append(make("rect", {x:x + 1, y:middle - 9, width:6, height:6, fill:"none", stroke:"#ffffff", "stroke-width":2}));
-    text(temperature.slice(-1), x + 12, middle - 10, 3, "#ffffff");
+    svg.append(make("rect", {x:x + 1, y:line + 1, width:6, height:6, fill:"none", stroke:"#ffffff", "stroke-width":2}));
+    text(temperature.slice(-1), x + 12, line, 3, "#ffffff");
   }
   shown.forEach((tool, index) => {
+    if (!round) {
+      const top = 234 + index * 72;
+      text(tool.name, 46, top, 3, tool.color);
+      text(usagePercent(tool, "%"), 430, top, 3, tool.color, "end");
+      svg.append(make("rect", {x:46, y:top + 32, width:384, height:14, fill:"#21263a"}));
+      svg.append(make("rect", {x:46, y:top + 32, width:3.84 * tool.left, height:14, fill:tool.color}));
+      return;
+    }
     const center = middle + (2 * index - shown.length + 1) * 50;
     text(tool.name, center, middle + 52, 2, tool.color, "middle");
     text(usagePercent(tool, "%"), center, middle + 78, 3, tool.color, "middle");

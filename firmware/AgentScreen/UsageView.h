@@ -215,23 +215,24 @@ inline bool readWeather(const char *frame, char (&out)[6]) {
   return true;
 }
 
-// Both boards share this picture. side is the panel's width.
+// The square board stacks the time over three bars. The round one puts it inside the ring.
 template <typename Canvas>
-void drawIdleClock(Canvas &canvas, const IdleTexts &texts, int side, uint8_t step) {
+void drawIdleClock(Canvas &canvas, const IdleTexts &texts, bool round, uint8_t step) {
   constexpr int8_t kShiftX[] = {0, 4, 4, 0}, kShiftY[] = {0, 0, 4, 4};
-  canvas.text(texts.clock, ((side / 2 - 140) & ~1) + kShiftX[step], side / 2 - 116 + kShiftY[step], 10, 0xFFFF);
+  if (round) canvas.text(texts.clock, 92 + kShiftX[step], 117 + kShiftY[step], 10, 0xFFFF);
+  else canvas.text(texts.clock, 66 + kShiftX[step], 54 + kShiftY[step], 12, 0xFFFF);
 }
 
 template <typename Canvas>
-void drawIdle(Canvas &canvas, const UsageReport &report, const IdleTexts &texts, int side, uint8_t step) {
+void drawIdle(Canvas &canvas, const UsageReport &report, const IdleTexts &texts, bool round, uint8_t step) {
   constexpr int8_t kShiftX[] = {0, 4, 4, 0}, kShiftY[] = {0, 0, 4, 4};
-  const int dx = kShiftX[step], dy = kShiftY[step], middle = side / 2;
+  const int dx = kShiftX[step], dy = kShiftY[step], middle = round ? 233 : 240;
   const auto width = [](const char *text, int size) { return int(strlen(text)) * 6 * size - size; };
-  if (report.count) {
+  if (round && report.count) {
     const IdleRing ring(report, 214);
     canvas.rings(&ring, 1, dx, dy);
   }
-  drawIdleClock(canvas, texts, side, step);
+  drawIdleClock(canvas, texts, round, step);
 
   // The font has no degree sign, so a small box stands between the number and its unit.
   char number[6] = "";
@@ -241,7 +242,7 @@ void drawIdle(Canvas &canvas, const UsageReport &report, const IdleTexts &texts,
   const int dateWidth = width(texts.date, 3);
   const int weatherWidth = length ? width(number, 3) + 4 + kDegree + width("C", 3) : 0;
   int x = (middle - (dateWidth + (length ? kGap + weatherWidth : 0)) / 2) & ~1;
-  const int y = middle - 10 + dy;
+  const int y = (round ? 223 : 174) + dy;
   canvas.text(texts.date, x + dx, y, 3, kUsageNote);
   if (length) {
     x = (x + dateWidth + kGap + 1) & ~1;
@@ -255,9 +256,17 @@ void drawIdle(Canvas &canvas, const UsageReport &report, const IdleTexts &texts,
   }
   for (uint8_t i = 0; i < report.count; ++i) {
     const auto &tool = report.tools[i];
-    const int center = middle + (2 * i - report.count + 1) * 50;
     char percent[5];
     usagePercent(percent, tool, "%");
+    if (!round) {
+      const int top = 234 + i * 72 + dy, left = tool.known() ? 384 * tool.left / 100 & ~1 : 0;
+      canvas.text(tool.name, 46 + dx, top, 3, usageColor(report, i));
+      canvas.text(percent, 432 - int(strlen(percent)) * 18 + dx, top, 3, usageColor(report, i));
+      if (left) canvas.bar(46 + dx, top + 32, left, 14, usageColor(report, i));
+      if (left < 384) canvas.bar(46 + dx + left, top + 32, 384 - left, 14, kUsageTrack);
+      continue;
+    }
+    const int center = middle + (2 * i - report.count + 1) * 50;
     canvas.text(tool.name, ((center - width(tool.name, 2) / 2) & ~1) + dx, middle + 52 + dy, 2, usageColor(report, i));
     canvas.text(percent, ((center - width(percent, 3) / 2) & ~1) + dx, middle + 78 + dy, 3, usageColor(report, i));
   }

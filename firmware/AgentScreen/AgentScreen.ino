@@ -722,7 +722,7 @@ void drawIdleHome() {
   const time_t now = time(nullptr);
   idleDrawn = {usage, IdleTexts(now, displayPower.offset, weather), usageStep(now)};
   PanelCanvas canvas;
-  drawIdle(canvas, idleDrawn.usage, idleDrawn.texts, kWidth, idleDrawn.step);
+  drawIdle(canvas, idleDrawn.usage, idleDrawn.texts, kRound, idleDrawn.step);
   focusDrawn = {true, false, 0, 0, 0};
 }
 
@@ -735,7 +735,7 @@ void refreshIdleHome() {
   } else if (strcmp(texts.clock, idleDrawn.texts.clock)) {
     idleDrawn.texts = texts;
     PanelCanvas canvas;
-    drawIdleClock(canvas, texts, kWidth, idleDrawn.step);
+    drawIdleClock(canvas, texts, kRound, idleDrawn.step);
   }
 }
 
