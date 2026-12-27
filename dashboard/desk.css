@@ -173,8 +173,9 @@
 /* Shared by the desk, the design preview and confirmed hardware focus views. */
 .screen.focused::before { border-color: color-mix(in srgb, var(--status-color) 50%, #080810); }
 .screen.focused[data-state=attention]::before { border-color: var(--status-color); }
-.desk-case .screen.focused::before { inset: 2.7%; border-radius: 13.4%; }
-.round .desk-case .screen.focused::before { inset: 3.3%; border-radius: 50%; }
+.square .desk-case .screen { border-radius: 16%; }
+.desk-case .screen::before, .desk-case .screen.focused::before { inset: 2.7%; border-radius: 13.4%; }
+.round .desk-case .screen::before, .round .desk-case .screen.focused::before { inset: 3.3%; border-radius: 50%; }
 .focused .summary-state { top: 15%; font: 700 7.6cqw/1.1 ui-monospace, monospace; }
 .focused .summary-name, .focused .summary-counts { display: none; }
 .focused .summary-face { width: var(--face-width, 67.5%); left: 50%; top: 47.5%; transform: translate(-50%, -50%); }

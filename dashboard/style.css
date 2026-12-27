@@ -326,7 +326,8 @@ button:disabled {
   color: #f6f6fa;
 }
 
-.square .screen { border-radius: 16%; }
+/* Follows the outline, which the panel shows whole. */
+.square .screen { border-radius: 12.1%; }
 
 .screen::before {
   position: absolute;
