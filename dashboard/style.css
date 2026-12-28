@@ -922,6 +922,9 @@ details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
   .art-preview { width: min(100%, 144px); justify-self: center; }
 }
 
+.wifi-steps { display: grid; gap: 6px; margin: 0 0 14px; padding-inline-start: 1.5em; color: var(--muted); font-size: .875rem; line-height: 1.45; }
+.wifi-steps [aria-current] { color: var(--ink); font-weight: 600; }
+.wifi-steps .done::after { content: " ✓"; color: var(--accent); }
 .wifi-state { margin-top: 0; }
 .wifi-guide { display: inline-block; margin-top: 3px; }
 .wifi-setup-command { overflow-wrap: anywhere; }

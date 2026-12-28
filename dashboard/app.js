@@ -794,6 +794,7 @@ class BoardView {
     const {method, paired} = this.data;
     const {local, usb, bluetooth} = this.wifiAccess();
     const available = usb || bluetooth;
+    this.paintWifiSteps(local, method === "wifi" && !usb);
     const listed = this.wifiNetworks.length > 0;
     const fieldsOpen = available && (listed || this.wifiManual);
     const selected = this.wifiNetworks[this.wifiPicker.value];
@@ -840,6 +841,17 @@ class BoardView {
       : bluetooth ? boardText("보드 화면을 깨우고 BOOT를 길게 눌러 ‘WI-FI SETUP’을 연 뒤 주변 Wi-Fi를 찾아보세요.")
       : boardText("블루투스 등록은 같은 Mac의 Chrome에서 대시보드를 열어 주세요."));
   }
+  // The way from USB to a charger, for a board that is not on Wi-Fi yet.
+  paintWifiSteps(local, connected) {
+    const steps = $(".wifi-steps", this.root);
+    steps.hidden = !latest || latest.demo || !local || (connected && !this.wifiSaved);
+    const current = connected ? 3 : !latest?.origin ? 0 : this.wifiSaved ? 2 : 1;
+    [...steps.children].forEach((step, index) => {
+      step.classList.toggle("done", index < current);
+      if (index === current) step.setAttribute("aria-current", "step");
+      else step.removeAttribute("aria-current");
+    });
+  }
   async saveWifi() {
     if ($(".wifi-save", this.wifiForm).disabled) return;
     const selected = this.wifiNetworks[this.wifiPicker.value];
@@ -854,6 +866,7 @@ class BoardView {
       else await this.sendWifiByBluetooth(body);
       this.wifiName.value = "";
       this.wifiManual = false;
+      this.wifiSaved = true;
       this.setWifiNetworks([]);
       this.wifiResult = usb ? boardText("보드에 저장했어요. USB를 빼고 충전기에 연결한 뒤 연결 상태를 확인하세요.")
         : boardText("보드에 저장했어요. 재시작한 뒤 위의 연결 상태를 확인하세요.");
@@ -1451,6 +1464,17 @@ $("#board-picker").addEventListener("click", event => {
   if (button) selectBoard(button.dataset.board);
 });
 showSelectedBoard();
+
+// The installer opens #wifi-square or #wifi-round to continue with that board.
+function openLinkedSettings() {
+  const id = location.hash.match(/^#wifi-(\w+)$/)?.[1];
+  const view = views.find(item => item.id === id);
+  if (!view) return;
+  selectBoard(id);
+  view.openSettings("wifi", true);
+}
+window.addEventListener("hashchange", openLinkedSettings);
+openLinkedSettings();
 
 const ACTIVE_POLL_MS = 3200;
 const HIDDEN_POLL_MS = 20000;

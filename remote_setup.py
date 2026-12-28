@@ -222,6 +222,9 @@ def uninstall(everything=False):
     if not everything and install.STATE_DIR.is_dir():
         say(f"다시 설치할 때 쓰도록 보드 설정은 남겨 뒀어요: {install.STATE_DIR}",
             f"Board settings are kept for a later installation: {install.STATE_DIR}")
+    if guided_setup.BACKUPS.is_dir():
+        say(f"보드의 원래 프로그램은 남겨 뒀어요: {guided_setup.BACKUPS}",
+            f"The original programs of your boards are kept: {guided_setup.BACKUPS}")
     if remote_access:
         say("Tailscale 설정은 그대로예요. 끄려면 `tailscale funnel --https=443 off`와 `tailscale serve --https=8443 off`를 실행하세요.",
             "Tailscale is unchanged. To stop it, run `tailscale funnel --https=443 off` and `tailscale serve --https=8443 off`.")
@@ -301,6 +304,16 @@ def enable_tailscale(binary):
         f"Remote dashboard  {settings['adminOrigin']}")
     say("콘솔에는 맥미니와 같은 Tailscale 계정으로 접속하세요.",
         "Open it with the same Tailscale account as this Mac.")
+
+
+def add_board():
+    page = guided_setup.add_board(address, enable_tailscale)
+    if page and page != guided_setup.CONSOLE:
+        guided_setup.open_console(page)
+
+
+def address():
+    return config().get("origin")
 
 
 def pair(port, board):
@@ -396,6 +409,8 @@ def main():
                                             "Install or update everything step by step."))
     commands.add_parser("board", help=pick("USB로 연결한 보드에 펌웨어를 올리고 등록합니다.",
                                             "Write the firmware to a USB board and pair it."))
+    commands.add_parser("restore", help=pick("USB로 연결한 보드를 설치 전 프로그램으로 되돌립니다.",
+                                              "Put back the program a USB board had before Agent Board."))
     forecast = commands.add_parser("weather", help=pick("대기 화면에 표시할 날씨 지역을 정합니다.",
                                                         "Choose the city whose temperature the idle screen shows."))
     forecast.add_argument("city", nargs="?", help=pick("도시의 영어 이름. 예: Seoul", "Name of the city, such as London"))
@@ -412,12 +427,11 @@ def main():
             f"{source.product} 설정에서 이 앱의 훅만 지웁니다.", f"Remove only this app's hooks from {source.product}."))
     tunnel = commands.add_parser("tailscale", help=pick("Wi-Fi 보드와 외부 접속을 위해 Tailscale을 설정합니다.",
                                                           "Set up Tailscale for Wi-Fi boards and remote access."))
-    tunnel.add_argument("--cli", default=shutil.which("tailscale") or
-                        "/Applications/Tailscale.app/Contents/MacOS/Tailscale")
+    tunnel.add_argument("--cli", default=guided_setup.tailscale_cli())
     wifi = commands.add_parser("pair-square", help=pick("보드에 Wi-Fi를 등록합니다.", "Set up Wi-Fi on a board."))
-    wifi.add_argument("port")
+    wifi.add_argument("port", nargs="?", help=pick("USB 포트. 생략하면 등록된 보드를 찾습니다.", "USB port. Without it, the paired board is found."))
     round_wifi = commands.add_parser("pair-round", help=pick("보드에 Wi-Fi를 등록합니다.", "Set up Wi-Fi on a board."))
-    round_wifi.add_argument("port")
+    round_wifi.add_argument("port", nargs="?", help=pick("USB 포트. 생략하면 등록된 보드를 찾습니다.", "USB port. Without it, the paired board is found."))
     cloudflare = commands.add_parser("cloudflare", help=pick("Access JWT를 대시보드에서 직접 검증합니다.",
                                  "Verify the Cloudflare Access JWT in the dashboard."))
     cloudflare.add_argument("--team", required=True, help=pick("Zero Trust 팀 이름 (예: myteam 또는 myteam.cloudflareaccess.com)",
@@ -449,9 +463,11 @@ def main():
     if options.command == "install":
         setup(options.openclaw_cli)
     elif options.command == "start":
-        guided_setup.start(setup, connect_agent)
+        guided_setup.start(setup, connect_agent, address, enable_tailscale)
     elif options.command == "board":
-        guided_setup.setup_board()
+        add_board()
+    elif options.command == "restore":
+        guided_setup.restore_board()
     elif options.command == "weather":
         choose_city(options.city, options.off)
     elif options.command == "check":
@@ -462,6 +478,8 @@ def main():
         rollback()
     elif options.command == "tailscale":
         enable_tailscale(options.cli)
+        say("다음: 보드를 USB로 연결하고 대시보드의 보드 설정 → 연결 → Wi-Fi에서 네트워크를 고르세요. http://127.0.0.1:8787/",
+            "Next: connect the board by USB and choose its network in the dashboard under Board settings → Connection → Wi-Fi. http://127.0.0.1:8787/")
     elif options.command == "cloudflare":
         enable_cloudflare(options.team, options.aud, options.origin, options.user)
     elif options.command in agents:

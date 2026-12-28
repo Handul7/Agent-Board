@@ -61,12 +61,12 @@ class GuidedSetupTests(unittest.TestCase):
             connect.assert_called_once_with(source)
 
     def test_a_declined_board_is_not_written_and_its_bridge_resumes(self):
-        probe = mock.Mock(stdout="ESP32-S3\nDetected flash size: 16MB")
+        probe = mock.Mock(stdout="ESP32-S3\nMAC: 02:00:00:00:00:01\nDetected flash size: 16MB")
         with mock.patch.multiple(guided_setup, tools_python=mock.DEFAULT, find_port=mock.DEFAULT, flash=mock.DEFAULT,
                                  release_port=mock.Mock(return_value=["bridge"]), resume=mock.DEFAULT,
                                  ask=mock.Mock(return_value=False)) as mocks, \
                 mock.patch.object(guided_setup.subprocess, "run", return_value=probe):
-            self.assertFalse(guided_setup.setup_board())
+            self.assertIsNone(guided_setup.setup_board())
             mocks["flash"].assert_not_called()
             mocks["resume"].assert_called_once_with(["bridge"])
 
@@ -93,9 +93,105 @@ class GuidedSetupTests(unittest.TestCase):
         with mock.patch.multiple(guided_setup, setup_board=mock.Mock(side_effect=RuntimeError("no release")),
                                  connect_agents=mock.DEFAULT, say=mock.DEFAULT) as mocks, \
                 mock.patch.object(guided_setup.subprocess, "run") as run, mock.patch("sys.stderr"):
-            guided_setup.start(mock.Mock(), mock.Mock())
+            guided_setup.start(mock.Mock(), mock.Mock(), mock.Mock(), mock.Mock())
         run.assert_called_once_with(["/usr/bin/open", "http://127.0.0.1:8787/"], check=False)
         self.assertIn("8787", mocks["say"].call_args[0][1])
+
+
+class BackupTests(unittest.TestCase):
+    MAC = "02:00:00:00:00:01"
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.home = Path(folder.name)
+        self.backup = self.home / "backups" / "square-020000000001.bin"
+        self.settings = b"\xff" * 0x5000
+        self.failing = False
+        self.steps = []
+        patch = mock.patch.multiple(
+            guided_setup, BACKUPS=self.home / "backups", TOOLS=self.home, FLASH_BYTES={"square": 0x20000},
+            tools_python=mock.Mock(return_value="python"), find_port=mock.Mock(return_value="port"),
+            identify=mock.Mock(return_value=("square", self.MAC)), firmware=mock.Mock(return_value=released()),
+            read_flash=self.read, flash=lambda *_: self.steps.append("flash"),
+            release_port=mock.Mock(return_value=[]), resume=mock.DEFAULT, say=mock.DEFAULT, explain=mock.DEFAULT,
+            ask=mock.Mock(side_effect=lambda ko, en, default=True: default))
+        patch.start()
+        self.addCleanup(patch.stop)
+        for target, name in ((guided_setup.subprocess, "run"), (guided_setup.time, "sleep"), (guided_setup.sys, "stderr")):
+            patch = mock.patch.object(target, name)
+            setattr(self, name, patch.start())
+            self.addCleanup(patch.stop)
+
+    def read(self, python, port, offset, size, path):
+        if offset:
+            path.write_bytes(self.settings)
+            return
+        self.steps.append("backup")
+        path.write_bytes(b"original")
+        if self.failing:
+            raise RuntimeError("unplugged")
+
+    def test_a_new_board_is_saved_once_before_it_is_written(self):
+        self.assertEqual(guided_setup.setup_board(), ("square", False))
+        self.assertEqual(self.steps, ["backup", "flash"])
+        self.assertEqual(self.backup.read_bytes(), b"original")
+        self.assertEqual(self.backup.stat().st_mode & 0o777, 0o600)
+        guided_setup.setup_board()
+        self.assertEqual(self.steps, ["backup", "flash", "flash"])
+
+    def test_our_own_firmware_is_not_saved_as_the_original(self):
+        for saved, wifi in ((b"codex-screen\0", False), (b"codex-screen\0wifi\0", True)):
+            self.settings = saved
+            self.assertEqual(guided_setup.setup_board(), ("square", wifi))
+        self.assertEqual(self.steps, ["flash", "flash"])
+        self.assertEqual([path.name for path in self.home.iterdir()], [])  # The settings may hold a password.
+
+    def test_a_failed_backup_leaves_the_board_alone(self):
+        self.failing = True
+        self.assertIsNone(guided_setup.setup_board())
+        self.assertEqual(self.steps, ["backup"])
+        self.assertEqual(list(self.backup.parent.iterdir()), [])
+
+    def test_restore_needs_a_whole_backup_and_a_yes(self):
+        with self.assertRaises(RuntimeError):
+            guided_setup.restore_board()
+        self.backup.parent.mkdir()
+        self.backup.write_bytes(b"short")
+        with self.assertRaises(RuntimeError):
+            guided_setup.restore_board()
+        self.backup.write_bytes(bytes(0x20000))
+        guided_setup.restore_board()  # The default answer is no.
+        self.run.assert_not_called()
+        agents = self.home / "Library" / "LaunchAgents"
+        agents.mkdir(parents=True)
+        plist = agents / f"{install.LABEL}.plist"
+        plist.write_text(self.MAC.upper())
+        with mock.patch.object(guided_setup, "ask", return_value=True), \
+                mock.patch.object(guided_setup.Path, "home", return_value=self.home):
+            guided_setup.restore_board()
+        self.assertEqual(self.run.call_args[0][0][-3:], ["write_flash", "0x0", str(self.backup)])
+        self.assertFalse(plist.exists())
+
+
+class WifiGuideTests(unittest.TestCase):
+    PAGE = guided_setup.CONSOLE + "#wifi-round"
+
+    def guide(self, connected=False, answer=True, origin=None, enable=None, cli="/bin/sh"):
+        enable = enable or mock.Mock()
+        with mock.patch.multiple(guided_setup, ask=mock.Mock(return_value=answer), say=mock.DEFAULT,
+                                 tailscale_cli=mock.Mock(return_value=cli)), mock.patch("sys.stderr"):
+            return guided_setup.setup_wifi("round", connected, lambda: origin, enable), enable.call_count
+
+    def test_continues_with_the_step_that_is_missing(self):
+        self.assertEqual(self.guide(), (self.PAGE, 1))
+        self.assertEqual(self.guide(origin="https://mac.example.ts.net"), (self.PAGE, 0))
+        self.assertEqual(self.guide(cli="/missing/tailscale"), (self.PAGE, 0))
+        self.assertEqual(self.guide(enable=mock.Mock(side_effect=RuntimeError("signed out"))), (self.PAGE, 1))
+
+    def test_leaves_a_board_with_wifi_or_a_no_alone(self):
+        self.assertEqual(self.guide(connected=True), (guided_setup.CONSOLE, 0))
+        self.assertEqual(self.guide(answer=False), (guided_setup.CONSOLE, 0))
 
 
 class TerminalTests(unittest.TestCase):

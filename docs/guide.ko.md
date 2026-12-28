@@ -7,7 +7,7 @@
 1. 저장소를 내려받고 프로젝트 폴더에서 `python3 remote_setup.py start`를 실행합니다. 대시보드만 설치하려면 `install`을 사용하세요. Python 3.9 이상과 Apple Command Line Tools의 Swift 컴파일러를 사용합니다.
 2. Codex를 실행하고 설정의 **Hooks**에서 추가된 AgentScreen 항목을 확인해 신뢰로 표시합니다. 콘솔은 같은 사용자 계정에 로그인하면 시작됩니다.
 3. [로컬 콘솔](http://127.0.0.1:8787/)을 엽니다. Mac mini의 **시스템 설정 → 에너지**에서 디스플레이가 꺼져 있을 때 자동 잠자기 방지를 켜고 로그인 세션을 유지합니다.
-4. 보드를 나중에 연결하려면 Mac mini에 USB로 꽂고 `python3 remote_setup.py board`를 실행합니다. 모델을 알아보고 완성된 펌웨어를 올립니다.
+4. 보드를 나중에 연결하려면 Mac mini에 USB로 꽂고 `python3 remote_setup.py board`를 실행합니다. 모델을 알아보고 완성된 펌웨어를 올린 뒤, Wi-Fi 연결까지 이어서 안내합니다. 처음 연결하는 보드는 원래 프로그램을 `~/Library/Application Support/CodexAgentScreen/backups`에 먼저 저장합니다. `python3 remote_setup.py restore`로 되돌릴 수 있습니다. 이 파일에는 보드에 있던 Wi-Fi 비밀번호가 들어 있을 수 있으니 공유하지 마세요.
 5. 잘 안 되면 `python3 remote_setup.py check`로 상태를 확인하세요. 지우려면 `python3 remote_setup.py uninstall`을 실행합니다. 보드 설정까지 지우려면 `--all`을 붙입니다.
 
 ## 외부에서 연결
@@ -15,7 +15,7 @@
 1. Mac mini의 공식 Tailscale 앱에 로그인하고 MagicDNS 및 HTTPS를 사용할 수 있게 설정합니다.
 2. `python3 remote_setup.py tailscale`을 실행합니다. Tailscale의 승인 화면이 나오면 해당 계정에서 완료합니다. Mac 앱과 다른 Tailscale CLI가 잡힌 경우 `--cli /Applications/Tailscale.app/Contents/MacOS/Tailscale`을 붙입니다.
 3. 이 명령은 보드용 Funnel HTTPS 443과 관리자용 비공개 Serve HTTPS 8443을 설정합니다. 콘솔 외부 주소는 명령 출력과 웹앱 하단에서 확인합니다. 외부 브라우저는 맥미니와 같은 Tailscale 계정에 연결해 엽니다. ESP32는 2.4GHz Wi-Fi에서 Funnel로 직접 연결합니다.
-4. 보드를 Mac mini에 USB로 연결한 다음 `python3 remote_setup.py pair-square /dev/cu.usbmodem…`을 실행합니다. 원형은 `pair-round`를 사용합니다. Wi-Fi 이름과 비밀번호는 터미널에서 입력합니다. 보드와 API 사이의 인증 정보는 설정 과정에서 USB로 직접 전달됩니다. USB 브리지가 포트를 사용 중이면 보드 등록 전에 브리지를 잠시 중지하고 등록을 마친 뒤 다시 시작합니다.
+4. 보드를 Mac mini에 USB로 연결하고 대시보드의 **보드 설정 → 연결 → Wi-Fi**에서 네트워크를 고릅니다. 터미널에서 하려면 `python3 remote_setup.py pair-square`를 실행합니다. 원형은 `pair-round`를 사용합니다. 보드와 API 사이의 인증 정보는 설정 과정에서 USB로 직접 전달됩니다. USB 브리지가 포트를 사용 중이면 보드 등록 전에 브리지를 잠시 중지하고 등록을 마친 뒤 다시 시작합니다.
 
 펌웨어를 직접 고쳐 올리려면 [펌웨어 가이드](firmware.md)를 확인하세요.
 

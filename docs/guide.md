@@ -27,7 +27,9 @@ The dashboard is in Korean and English and follows your browser. The menu at the
 
 ## Connect a board
 
-Connect it by USB and run `python3 remote_setup.py board` in the `agent-board` folder. This replaces the program on the board with the released firmware and keeps saved Wi-Fi settings.
+Connect it by USB and run `python3 remote_setup.py board` in the `agent-board` folder. This replaces the program on the board with the released firmware and keeps saved Wi-Fi settings. Afterwards it offers to continue with Wi-Fi.
+
+A board that never ran Agent Board is saved first, in `~/Library/Application Support/CodexAgentScreen/backups`. `python3 remote_setup.py restore` puts that program back. Keep the file to yourself: it holds everything that was on the board, including any Wi-Fi password.
 
 To do it by hand, [build and upload the firmware](firmware.md), then run `python3 install.py --apply --board square` (or `round`) with a Python that has `pyserial`.
 
@@ -38,6 +40,8 @@ Open the dashboard in Chrome on the same Mac. Wake the board, hold **BOOT** unti
 ## Use the board over Wi-Fi
 
 The board can then run on any charger. It needs 2.4 GHz Wi-Fi and a free [Tailscale](https://tailscale.com/download) account, which gives your Mac an address that the board can reach.
+
+The installer and `board` offer these steps after writing the firmware. To do them later:
 
 1. Install Tailscale on the Mac, sign in, and turn on [MagicDNS and HTTPS](https://tailscale.com/kb/1153/enabling-https).
 2. Run `python3 remote_setup.py tailscale` and follow Tailscale if it asks you to allow Funnel.
@@ -66,7 +70,7 @@ Start with `python3 remote_setup.py check`.
 
 ## Your data
 
-Settings, titles and states are stored in `~/Library/Application Support/CodexAgentScreen/state` on your Mac. Titles and states go to your own boards. Wi-Fi passwords go straight to the board and are not kept on the Mac. `uninstall` keeps this folder. `uninstall --all` deletes it.
+Settings, titles and states are stored in `~/Library/Application Support/CodexAgentScreen/state` on your Mac. Titles and states go to your own boards. Wi-Fi passwords go straight to the board and are not kept on the Mac. `uninstall` keeps this folder. `uninstall --all` deletes it. Both keep the original programs of your boards in the `backups` folder next to it.
 
 ## Try it without a board
 

@@ -67,7 +67,7 @@ python3 remote.py --demo --state-dir ./state/demo --admin-port 8887 --device-por
 curl -fsSL https://raw.githubusercontent.com/Handul7/Agent-Board/main/get.sh | bash
 ```
 
-대시보드를 설치하고, 연결할 에이전트를 물어본 뒤, 보드를 알아보고 완성된 펌웨어를 올립니다. Apple 개발자 도구가 없으면 설치 창이 열립니다. 설치를 마친 뒤 명령을 다시 실행하세요. Codex를 쓴다면 Codex 설정 → **Hooks**에서 Agent Board 항목을 신뢰로 표시하세요.
+대시보드를 설치하고, 연결할 에이전트를 물어본 뒤, 보드를 알아보고 원래 프로그램을 저장한 뒤 완성된 펌웨어를 올리고, Wi-Fi 연결까지 안내합니다. Apple 개발자 도구가 없으면 설치 창이 열립니다. 설치를 마친 뒤 명령을 다시 실행하세요. Codex를 쓴다면 Codex 설정 → **Hooks**에서 Agent Board 항목을 신뢰로 표시하세요.
 
 ### 명령
 
@@ -77,6 +77,7 @@ curl -fsSL https://raw.githubusercontent.com/Handul7/Agent-Board/main/get.sh | b
 | --- | --- |
 | 모두 업데이트 | 설치 명령을 다시 실행 |
 | 보드 추가 | `python3 remote_setup.py board` |
+| 보드를 원래 프로그램으로 되돌리기 | `python3 remote_setup.py restore` |
 | 에이전트 연결 | `python3 remote_setup.py claude` (또는 `muse`, `antigravity`) |
 | 바깥 기온 표시 | `python3 remote_setup.py weather Seoul` |
 | 문제 찾기 | `python3 remote_setup.py check` |

@@ -67,7 +67,7 @@ Connect the board if you have one, then paste this into Terminal:
 curl -fsSL https://raw.githubusercontent.com/Handul7/Agent-Board/main/get.sh | bash
 ```
 
-It installs the dashboard, asks which agents to connect, recognizes the board and writes the ready-made firmware. If Apple's developer tools are missing, macOS offers to install them; run the command again afterwards. If you use Codex, open its settings → **Hooks** and trust the Agent Board entries.
+It installs the dashboard, asks which agents to connect, recognizes the board, saves its original program, writes the ready-made firmware and offers to connect Wi-Fi. If Apple's developer tools are missing, macOS offers to install them; run the command again afterwards. If you use Codex, open its settings → **Hooks** and trust the Agent Board entries.
 
 ### Commands
 
@@ -77,6 +77,7 @@ Run these in the `agent-board` folder in your home folder.
 | --- | --- |
 | Update everything | the install command again |
 | Add a board | `python3 remote_setup.py board` |
+| Put a board's original program back | `python3 remote_setup.py restore` |
 | Connect an agent | `python3 remote_setup.py claude` (or `muse`, `antigravity`) |
 | Show the outdoor temperature | `python3 remote_setup.py weather London` |
 | Find out what is wrong | `python3 remote_setup.py check` |
