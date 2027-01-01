@@ -75,7 +75,10 @@ def read_codex(root):
             records.append((path.stat().st_mtime, path))
         except OSError:
             pass
+    latest = None
     for changed, path in sorted(records, reverse=True)[:CODEX_RECORDS]:
+        if latest and changed <= latest["time"]:
+            break  # Nothing in the remaining files can be newer.
         try:
             with path.open("rb") as stream:
                 stream.seek(0, 2)
@@ -91,8 +94,12 @@ def read_codex(root):
             except (ValueError, OverflowError):
                 continue
             if found:
-                return {"time": found[0] or changed, "windows": found[1]}
-    return None
+                # Codex can save an old chat again, so the file time alone does not tell which is newest.
+                read = found[0] or changed
+                if not latest or read > latest["time"]:
+                    latest = {"time": read, "windows": found[1]}
+                break
+    return latest
 
 
 def claude_windows(payload):
@@ -238,7 +245,8 @@ class Collector:
                 found = read()
             except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError):
                 found = None  # Keep the last numbers; they carry their own time.
-            if found:
+            # Codex compresses older records, so what is left to read can be older than what is saved.
+            if found and found["time"] >= (number((saved.get(name) or {}).get("time")) or 0):
                 tools[name] = found
         if tools != saved:
             screen_layout.write_json(self.state_dir / FILE, tools)

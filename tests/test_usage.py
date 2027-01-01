@@ -1,4 +1,5 @@
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -38,6 +39,19 @@ class UsageTests(unittest.TestCase):
         self.assertEqual([item["left"] for item in found["windows"]], [60, 85])
         self.assertEqual(found["windows"][0]["resets"], NOW + 60)
         self.assertIsNone(usage.read_codex(self.root / "missing"))
+
+    def test_an_old_codex_chat_saved_again_does_not_hide_newer_numbers(self):
+        folder = self.root / "sessions"
+        folder.mkdir()
+        for name, used, written, changed in (("new", 40, "2026-12-26T07:00:00Z", NOW), ("old", 2, "2026-12-14T07:00:00Z", NOW + 500)):
+            (folder / f"{name}.jsonl").write_text(codex_line(used, NOW, at=written))
+            os.utime(folder / f"{name}.jsonl", (changed, changed))
+        self.assertEqual(usage.read_codex(self.root)["windows"][0]["left"], 60)
+        collector = usage.Collector(self.root, self.root, lambda: False)
+        collector.collect(NOW)
+        (folder / "new.jsonl").unlink()
+        collector.collect(NOW + 600)
+        self.assertEqual(agent_hub.read_json(self.root / usage.FILE)["GPT"]["windows"][0]["left"], 60)
 
     def test_a_passed_reset_is_full_and_old_numbers_disappear(self):
         saved = {"GPT": {"time": NOW, "windows": [usage.window(300, 3, NOW + 60), usage.window(10080, 40, NOW + 9000)]},
